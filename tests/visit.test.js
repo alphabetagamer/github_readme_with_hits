@@ -21,18 +21,18 @@ beforeEach(() => {
 describe("Test /api/visit", () => {
   it("should add a visit on POST from the website", async () => {
     expect(await call("POST", "https://lokin.dev")).toEqual({ status: 200, body: { visits: 8 } });
-    expect(recordHit).toBeCalledWith("lokin-dev");
+    expect(recordHit).toHaveBeenCalledWith("lokin-dev");
   });
 
   it("should only read on GET", async () => {
     expect(await call("GET")).toEqual({ status: 200, body: { visits: 7 } });
-    expect(recordHit).not.toBeCalled();
+    expect(recordHit).not.toHaveBeenCalled();
   });
 
   it("should reject visits from other websites and other methods", async () => {
     expect((await call("POST", "https://example.com")).status).toBe(403);
     expect((await call("DELETE", "https://lokin.dev")).status).toBe(405);
-    expect(recordHit).not.toBeCalled();
+    expect(recordHit).not.toHaveBeenCalled();
   });
 
   it("should report an unavailable database", async () => {

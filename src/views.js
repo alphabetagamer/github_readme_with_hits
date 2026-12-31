@@ -36,8 +36,6 @@ const connect = async () => {
         user: process.env.mongo_user,
         pass: process.env.mongo_password,
         authSource: "admin",
-        useNewUrlParser: true,
-        useUnifiedTopology: true,
         serverSelectionTimeoutMS: 4000,
       })
       .finally(() => {
@@ -60,7 +58,7 @@ const recordHit = async (name) => {
     const counter = await Views.findOneAndUpdate(
       { repo: name },
       { $inc: { hit: 1 } },
-      { new: true, upsert: true, useFindAndModify: false }
+      { returnDocument: "after", upsert: true }
     );
     return counter.hit;
   } catch (err) {

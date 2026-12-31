@@ -1,3 +1,6 @@
+/**
+ * @jest-environment node
+ */
 require("@testing-library/jest-dom");
 const axios = require("axios");
 const MockAdapter = require("axios-mock-adapter");
@@ -88,8 +91,8 @@ describe("Test /api/", () => {
 
     await api(req, res);
 
-    expect(res.setHeader).toBeCalledWith("Content-Type", "image/svg+xml");
-    expect(res.send).toBeCalledWith(renderStatsCard(stats, { ...req.query }));
+    expect(res.setHeader).toHaveBeenCalledWith("Content-Type", "image/svg+xml");
+    expect(res.send).toHaveBeenCalledWith(renderStatsCard(stats, { ...req.query }));
   });
 
   it("should render error card on error", async () => {
@@ -97,8 +100,8 @@ describe("Test /api/", () => {
 
     await api(req, res);
 
-    expect(res.setHeader).toBeCalledWith("Content-Type", "image/svg+xml");
-    expect(res.send).toBeCalledWith(renderError(error.errors[0].message));
+    expect(res.setHeader).toHaveBeenCalledWith("Content-Type", "image/svg+xml");
+    expect(res.send).toHaveBeenCalledWith(renderError(error.errors[0].message));
   });
 
   it("should get the query options", async () => {
@@ -119,8 +122,8 @@ describe("Test /api/", () => {
 
     await api(req, res);
 
-    expect(res.setHeader).toBeCalledWith("Content-Type", "image/svg+xml");
-    expect(res.send).toBeCalledWith(
+    expect(res.setHeader).toHaveBeenCalledWith("Content-Type", "image/svg+xml");
+    expect(res.send).toHaveBeenCalledWith(
       renderStatsCard(stats, {
         hide: ["issues", "prs", "contribs"],
         show_icons: true,
@@ -140,9 +143,9 @@ describe("Test /api/", () => {
 
     await api(req, res);
 
-    expect(recordHit).toBeCalledWith("alphabetahome");
+    expect(recordHit).toHaveBeenCalledWith("alphabetahome");
     expect(res.send.mock.calls[0][0]).toMatch(/data-testid="visits">42</);
-    expect(res.setHeader).toBeCalledWith(
+    expect(res.setHeader).toHaveBeenCalledWith(
       "Cache-Control",
       "no-cache, no-store, must-revalidate"
     );
@@ -160,7 +163,7 @@ describe("Test /api/", () => {
   it("should not count failed lookups", async () => {
     const { req, res } = faker({ namerepo: "alphabetahome" }, error);
     await api(req, res);
-    expect(recordHit).not.toBeCalled();
+    expect(recordHit).not.toHaveBeenCalled();
   });
 
   it("should have proper cache", async () => {

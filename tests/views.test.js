@@ -26,12 +26,12 @@ beforeEach(() => {
 describe("Visit counter", () => {
   it("should not touch the database when loaded", () => {
     jest.isolateModules(() => require("../src/views"));
-    expect(mongoose.connect).not.toBeCalled();
+    expect(mongoose.connect).not.toHaveBeenCalled();
   });
 
   it("should increment atomically and return the new total", async () => {
     expect(await recordHit("alphabetahome")).toBe(8);
-    expect(findOneAndUpdate).toBeCalledTimes(1);
+    expect(findOneAndUpdate).toHaveBeenCalledTimes(1);
     expect(findOneAndUpdate.mock.calls[0].slice(0, 2)).toEqual([
       { repo: "alphabetahome" },
       { $inc: { hit: 1 } },
@@ -50,14 +50,14 @@ describe("Visit counter", () => {
   it("should reuse an open connection", async () => {
     mongoose.connection.readyState = 1;
     await recordHit("alphabetahome");
-    expect(mongoose.connect).not.toBeCalled();
+    expect(mongoose.connect).not.toHaveBeenCalled();
   });
 
   it("should ignore missing, unknown and repeated counter names", async () => {
     expect(await recordHit(undefined)).toBeNull();
     expect(await recordHit("someone-else")).toBeNull();
     expect(await recordHit(["alphabetahome", "x"])).toBeNull();
-    expect(findOneAndUpdate).not.toBeCalled();
+    expect(findOneAndUpdate).not.toHaveBeenCalled();
   });
 
   it("should read allowed counters from the environment", async () => {
