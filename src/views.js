@@ -19,9 +19,10 @@ const isAllowedCounter = (name) =>
     .filter(Boolean)
     .includes(name);
 
+// Credentials are passed as options, never in the URI: Node prints the URI in
+// a deprecation warning, which ends up in the logs
 const getUri = () =>
-  `mongodb+srv://${process.env.mongo_user}:${process.env.mongo_password}` +
-  `@cluster0.qj9o0.mongodb.net/${process.env.mongo_col}` +
+  `mongodb+srv://cluster0.qj9o0.mongodb.net/${process.env.mongo_col}` +
   `?retryWrites=true&w=majority`;
 
 // Reused between requests while the serverless instance stays warm
@@ -32,6 +33,9 @@ const connect = async () => {
   if (!connecting) {
     connecting = mongoose
       .connect(getUri(), {
+        user: process.env.mongo_user,
+        pass: process.env.mongo_password,
+        authSource: "admin",
         useNewUrlParser: true,
         useUnifiedTopology: true,
         serverSelectionTimeoutMS: 4000,

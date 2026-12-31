@@ -38,6 +38,15 @@ describe("Visit counter", () => {
     ]);
   });
 
+  it("should keep credentials out of the connection URI", async () => {
+    process.env.mongo_user = "some-user";
+    process.env.mongo_password = "some-secret";
+    await recordHit("alphabetahome");
+    const [uri, options] = mongoose.connect.mock.calls[0];
+    expect(uri).not.toMatch(/some-user|some-secret|@/);
+    expect(options).toMatchObject({ user: "some-user", pass: "some-secret" });
+  });
+
   it("should reuse an open connection", async () => {
     mongoose.connection.readyState = 1;
     await recordHit("alphabetahome");
