@@ -1,6 +1,8 @@
 require("@testing-library/jest-dom");
 const axios = require("axios");
 const MockAdapter = require("axios-mock-adapter");
+jest.mock("../src/views");
+const recordHit = require("../src/views");
 const api = require("../api/index");
 const renderStatsCard = require("../src/renderStatsCard");
 const { renderError, CONSTANTS } = require("../src/utils");
@@ -14,7 +16,7 @@ const stats = {
   totalPRs: 400,
   contributedTo: 500,
   rank: null,
-  hits: 1
+  hits: null,
 };
 stats.rank = calculateRank({
   totalCommits: stats.totalCommits,
@@ -72,6 +74,10 @@ const faker = (query, data) => {
   return { req, res };
 };
 
+beforeEach(() => {
+  recordHit.mockResolvedValue(null);
+});
+
 afterEach(() => {
   mock.reset();
 });
@@ -126,6 +132,35 @@ describe("Test /api/", () => {
         bg_color: "fff",
       })
     );
+  });
+
+  it("should show the visit count and skip caching when counted", async () => {
+    recordHit.mockResolvedValue(42);
+    const { req, res } = faker({ namerepo: "alphabetahome" }, data);
+
+    await api(req, res);
+
+    expect(recordHit).toBeCalledWith("alphabetahome");
+    expect(res.send.mock.calls[0][0]).toMatch(/data-testid="visits">42</);
+    expect(res.setHeader).toBeCalledWith(
+      "Cache-Control",
+      "no-cache, no-store, must-revalidate"
+    );
+  });
+
+  it("should still render the card when the counter is unavailable", async () => {
+    const { req, res } = faker({ namerepo: "alphabetahome" }, data);
+
+    await api(req, res);
+
+    expect(res.send.mock.calls[0][0]).toMatch(/data-testid="stars"/);
+    expect(res.send.mock.calls[0][0]).not.toMatch(/Page Visits/);
+  });
+
+  it("should not count failed lookups", async () => {
+    const { req, res } = faker({ namerepo: "alphabetahome" }, error);
+    await api(req, res);
+    expect(recordHit).not.toBeCalled();
   });
 
   it("should have proper cache", async () => {

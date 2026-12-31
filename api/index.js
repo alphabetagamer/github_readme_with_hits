@@ -8,7 +8,8 @@ const {
 } = require("../src/utils");
 const fetchStats = require("../src/fetchStats");
 const renderStatsCard = require("../src/renderStatsCard");
-const final_hits = require("../src/views")
+const recordHit = require("../src/views");
+
 module.exports = async (req, res) => {
   const {
     username,
@@ -35,16 +36,23 @@ module.exports = async (req, res) => {
   } catch (err) {
     return res.send(renderError(err.message));
   }
-  stats.hits =await final_hits(namerepo).then((res,rej)=>{
-    return res
-})
+  stats.hits = await recordHit(namerepo);
+
   const cacheSeconds = clampValue(
     parseInt(cache_seconds || CONSTANTS.THIRTY_MINUTES, 10),
     CONSTANTS.THIRTY_MINUTES,
     CONSTANTS.ONE_DAY
   );
 
-  res.setHeader("Cache-Control", `public, max-age=${cacheSeconds}`);
+  // A cached card is not a counted visit, so counted cards skip the cache
+  // unless the caller asks for one
+  const isCounted = stats.hits !== null && !cache_seconds;
+  res.setHeader(
+    "Cache-Control",
+    isCounted
+      ? "no-cache, no-store, must-revalidate"
+      : `public, max-age=${cacheSeconds}`
+  );
 
   res.send(
     renderStatsCard(stats, {

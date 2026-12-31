@@ -1,37 +1,69 @@
-const mongoose = require('mongoose');
+const mongoose = require("mongoose");
 const { logger } = require("./utils");
-const Schema = mongoose.Schema;
-const uri = "mongodb+srv://"+process.env['mongo_user']+":"+process.env['mongo_password']+"@cluster0.qj9o0.mongodb.net/"+process.env['mongo_col']+"?retryWrites=true&w=majority";
-// const uri = "mongodb+srv://username:password@clusterid.mongodb.net/collectionaname?retryWrites=true&w=majority";
-// var conn = mongoose.connection;
-const thingSchema = new Schema({"repo":{type:String},"hit":{type:Number}}, { strict: true })
-const MyModel = mongoose.model('views',thingSchema,'views')
-var final_hits=async function (namerepo){
-await mongoose.connect(uri, {
+
+const viewSchema = new mongoose.Schema(
+  { repo: { type: String }, hit: { type: Number } },
+  { strict: true }
+);
+const Views = mongoose.model("views", viewSchema, "views");
+
+// Counters that may be incremented. Override with a comma separated
+// ALLOWED_COUNTERS environment variable.
+const DEFAULT_COUNTERS = "alphabetahome";
+
+const isAllowedCounter = (name) =>
+  typeof name === "string" &&
+  (process.env.ALLOWED_COUNTERS || DEFAULT_COUNTERS)
+    .split(",")
+    .map((counter) => counter.trim())
+    .filter(Boolean)
+    .includes(name);
+
+const getUri = () =>
+  `mongodb+srv://${process.env.mongo_user}:${process.env.mongo_password}` +
+  `@cluster0.qj9o0.mongodb.net/${process.env.mongo_col}` +
+  `?retryWrites=true&w=majority`;
+
+// Reused between requests while the serverless instance stays warm
+let connecting = null;
+
+const connect = async () => {
+  if (mongoose.connection.readyState === 1) return;
+  if (!connecting) {
+    connecting = mongoose
+      .connect(getUri(), {
         useNewUrlParser: true,
-        useUnifiedTopology: true
+        useUnifiedTopology: true,
+        serverSelectionTimeoutMS: 4000,
       })
-      .then(() => {
-        logger.log("MongoDB Connected…")
-      })
-      .catch(err => logger.log(err))
-logger.log(process.env['mongo_user'])
-logger.log(process.env['mongo_password'])
-logger.log(process.env['mongo_col'])
-var hits = await MyModel.findOne({"repo":namerepo,},function(err,res){
-    return res
-})
-if(hits){
-  await MyModel.updateOne({"repo":namerepo},{"hit":hits.hit+1})
-  logger.log("updated views")
-  return hits.hit+1
-  
-}
-else{
-  await MyModel.create({'repo':namerepo , 'hit':1 })
-  logger.log('created new input for',namerepo)
-  return 1
-}
-}
-final_hits("lokin")
-module.exports = final_hits;
+      .finally(() => {
+        connecting = null;
+      });
+  }
+  await connecting;
+};
+
+/**
+ * Adds one visit to a counter and returns the new total.
+ * Returns null when the counter is not allowed or the database is unavailable,
+ * so that the rest of the card can still be rendered.
+ */
+const recordHit = async (name) => {
+  if (!isAllowedCounter(name)) return null;
+
+  try {
+    await connect();
+    const counter = await Views.findOneAndUpdate(
+      { repo: name },
+      { $inc: { hit: 1 } },
+      { new: true, upsert: true, useFindAndModify: false }
+    );
+    return counter.hit;
+  } catch (err) {
+    // Only the error name: messages can include connection details
+    logger.error(`Could not update visit counter: ${err.name}`);
+    return null;
+  }
+};
+
+module.exports = recordHit;

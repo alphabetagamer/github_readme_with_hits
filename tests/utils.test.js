@@ -23,6 +23,10 @@ describe("Test utils.js", () => {
     );
   });
 
+  it("should escape markup in renderError", () => {
+    expect(renderError("<script>x</script>")).not.toMatch(/<script>/);
+  });
+
   it("should test renderError", () => {
     document.body.innerHTML = renderError("Something went wrong");
     expect(document.getElementById("message").textContent).toBe(

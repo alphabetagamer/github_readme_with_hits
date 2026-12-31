@@ -1,4 +1,9 @@
-const { kFormatter, getCardColors, FlexLayout } = require("../src/utils");
+const {
+  kFormatter,
+  getCardColors,
+  FlexLayout,
+  encodeHTML,
+} = require("../src/utils");
 const getStyles = require("./getStyles");
 const icons = require("./icons");
 const createTextNode = ({ icon, label, value, id, index, showIcons }) => {
@@ -101,6 +106,8 @@ const renderStatsCard = (stats = {}, options = { hide: [] }) => {
   // filter out hidden stats defined by user & create the text nodes
   const statItems = Object.keys(STATS)
     .filter((key) => !hide.includes(key))
+    // no visit count when it is not tracked or the database is unavailable
+    .filter((key) => key !== "views" || Number.isFinite(hits))
     .map((key, index) =>
       // create the text nodes, and pass index so that we can calculate the line spacing
       createTextNode({
@@ -134,7 +141,7 @@ const renderStatsCard = (stats = {}, options = { hide: [] }) => {
   const apostrophe = ["x", "s"].includes(name.slice(-1)) ? "" : "s";
   const title = hide_title
     ? ""
-    : `<text x="25" y="35" class="header">${name}'${apostrophe} GitHub Stats</text>`;
+    : `<text x="25" y="35" class="header">${encodeHTML(name)}'${apostrophe} GitHub Stats</text>`;
 
   const border = hide_border
     ? ""
