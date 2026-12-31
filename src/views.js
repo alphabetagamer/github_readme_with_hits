@@ -9,7 +9,7 @@ const Views = mongoose.model("views", viewSchema, "views");
 
 // Counters that may be incremented. Override with a comma separated
 // ALLOWED_COUNTERS environment variable.
-const DEFAULT_COUNTERS = "alphabetahome";
+const DEFAULT_COUNTERS = "alphabetahome,lokin-dev";
 
 const isAllowedCounter = (name) =>
   typeof name === "string" &&
@@ -70,4 +70,19 @@ const recordHit = async (name) => {
   }
 };
 
+// Returns the current total without changing it, or null like recordHit
+const readHits = async (name) => {
+  if (!isAllowedCounter(name)) return null;
+
+  try {
+    await connect();
+    const counter = await Views.findOne({ repo: name });
+    return counter ? counter.hit : 0;
+  } catch (err) {
+    logger.error(`Could not read visit counter: ${err.name}`);
+    return null;
+  }
+};
+
 module.exports = recordHit;
+module.exports.readHits = readHits;
